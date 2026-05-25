@@ -1,0 +1,174 @@
+name: ShopNest CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ============================================
+  # STAGE 1: SECURITY SCANNING
+  # ============================================
+  security-scan:
+    runs-on: ubuntu-latest
+    outputs:
+      pass: ${{ steps.scan.outputs.pass }}
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Run Trivy Vulnerability Scanner
+      id: scan
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        severity: 'CRITICAL,HIGH'
+        exit-code: '1'
+        hide-progress: 'false'
+      continue-on-error: true
+
+  # ============================================
+  # STAGE 2: BUILD & TEST
+  # ============================================
+  build:
+    needs: security-scan
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [auth, catalog, cart, payment, notifications]
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Log in to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push service
+      uses: docker/build-push-action@v5
+      with:
+        context: ./services/${{ matrix.service }}
+        push: true
+        tags: |
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}:${{ github.sha }}
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}:branch-${{ github.ref_name }}
+        cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}:latest
+        cache-to: type=inline
+
+    - name: Build Frontend
+      if: matrix.service == 'auth'
+      uses: docker/build-push-action@v5
+      with:
+        context: ./frontend
+        push: true
+        tags: |
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:${{ github.sha }}
+        cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:latest
+        cache-to: type=inline
+
+  # ============================================
+  # STAGE 3: DEPLOY TO STAGING
+  # ============================================
+  deploy-staging:
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+    - name: Deploy to Staging (kubectl)
+      run: |
+        # This would deploy to staging EKS in production
+        echo "Deploying to staging environment..."
+        
+        # Example: Update image in deployment
+        # kubectl set image deployment/auth auth=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/auth:${{ github.sha }} -n shopnest-staging
+        
+        # Notify via Notification Service
+        curl -X POST http://staging-notifications:8007/notify/deployment \
+          -H "Content-Type: application/json" \
+          -d '{"status": "success", "environment": "staging", "version": "${{ github.sha }}", "deployed_by": "${{ github.actor }}"}'
+
+    - name: Notify Slack/Teams
+      run: |
+        curl -X POST http://staging-notifications:8007/notify \
+          -H "Content-Type: application/json" \
+          -d '{"message": "Deployed to staging: ${{ github.sha }}", "title": "Staging Deployment", "severity": "info", "channels": ["slack", "teams"]}'
+
+  # ============================================
+  # STAGE 4: DEPLOY TO PRODUCTION
+  # ============================================
+  deploy-production:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+    - name: Approval Check
+      run: echo "Production deployment requires manual approval"
+
+    - name: Deploy to Production
+      run: |
+        echo "Deploying to production environment..."
+        
+        # In production, this would:
+        # 1. Update ArgoCD application
+        # 2. Or directly kubectl set image
+        
+        # Notify about deployment
+        curl -X POST http://notifications:8007/notify/deployment \
+          -H "Content-Type: application/json" \
+          -d '{
+            "status": "success",
+            "environment": "production",
+            "version": "${{ github.sha }}",
+            "deployed_by": "${{ github.actor }}"
+          }'
+
+    - name: Production Alert
+      run: |
+        # Send critical alert to Slack/Teams
+        curl -X POST http://notifications:8007/notify/alert \
+          -H "Content-Type: application/json" \
+          -d '{
+            "alert_name": "Production Deployment",
+            "message": "New version ${{ github.sha }} deployed to production",
+            "severity": "info"
+          }'
+
+  # ============================================
+  # STAGE 5: NOTIFY ON FAILURE
+  # ============================================
+  notify-failure:
+    needs: [build, deploy-staging, deploy-production]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+    - name: Notify on Failure
+      run: |
+        curl -X POST http://notifications:8007/notify/alert \
+          -H "Content-Type: application/json" \
+          -d '{
+            "alert_name": "CI/CD Pipeline Failed",
+            "message": "Pipeline ${{ github.workflow }} failed on ${{ github.ref }}",
+            "severity": "critical"
+          }'
+        
+        # Also notify Teams
+        curl -X POST http://notifications:8007/notify \
+          -H "Content-Type: application/json" \
+          -d '{
+            "message": "Pipeline FAILED: ${{ github.workflow }} - ${{ job.status }}",
+            "title": "CI/CD Failure Alert",
+            "severity": "critical",
+            "channels": ["slack", "teams"]
+          }'

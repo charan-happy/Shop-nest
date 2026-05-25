@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopNest - Products</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Arial, sans-serif; 
+      background: #0f172a; 
+      color: white; 
+      min-height: 100vh; 
+      padding: 20px;
+      transition: background 0.3s, color 0.3s;
+    }
+    body.light {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      padding: 20px; 
+      background: rgba(0,0,0,0.3); 
+      border-radius: 12px; 
+      margin-bottom: 30px; 
+    }
+    body.light header {
+      background: rgba(255,255,255,0.8);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    header h1 { color: #f97316; }
+    header .nav { display: flex; gap: 15px; align-items: center; }
+    header a { color: #f97316; text-decoration: none; padding: 10px 20px; border: 1px solid #f97316; border-radius: 8px; }
+    .theme-btn { 
+      background: #f97316; color: white; border: none; padding: 10px 20px; 
+      border-radius: 8px; cursor: pointer; font-weight: bold;
+    }
+    h1 { text-align: center; margin-bottom: 30px; font-size: 2.5rem; }
+    h1 span { color: #f97316; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; max-width: 1400px; margin: 0 auto; }
+    .card { background: #1e293b; border-radius: 16px; overflow: hidden; transition: transform 0.3s, background 0.3s; }
+    body.light .card { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .card:hover { transform: translateY(-5px); }
+    .card img { width: 100%; height: 220px; object-fit: cover; }
+    .card .content { padding: 15px; }
+    .card h3 { font-size: 14px; color: #f97316; text-transform: uppercase; letter-spacing: 1px; }
+    .card .name { font-size: 16px; font-weight: bold; margin: 8px 0; }
+    .card .desc { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+    body.light .card .desc { color: #64748b; }
+    .card .price { font-size: 22px; font-weight: bold; color: #f97316; }
+    .card .qty { font-size: 14px; color: #94a3b8; margin: 5px 0; }
+    .card button { width: 100%; margin-top: 12px; padding: 12px; background: #f97316; color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; }
+    .card button.remove { background: #ef4444; }
+    .qty-box { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+    .qty-box button { width: 32px; height: 32px; margin: 0 !important; padding: 0 !important; font-size: 20px; font-weight: bold; background: #f97316 !important; }
+    .qty-box span { font-size: 18px; font-weight: bold; min-width: 30px; text-align: center; }
+    .card img { width: 100%; height: 150px; object-fit: cover; }
+    .card button:hover { background: #ea580c; }
+    .loading { text-align: center; font-size: 24px; margin-top: 100px; }
+    .form-container { max-width: 400px; margin: 50px auto; padding: 30px; background: #1e293b; border-radius: 16px; }
+    body.light .form-container { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .form-container h2 { text-align: center; margin-bottom: 20px; color: #f97316; }
+    .form-container input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: white; }
+    body.light .form-container input { background: #f1f5f9; color: #0f172a; border-color: #e2e8f0; }
+    .form-container button { width: 100%; padding: 12px; background: #f97316; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .form-container p { text-align: center; margin-top: 15px; color: #94a3b8; }
+    .form-container a { color: #f97316; text-decoration: none; }
+    .total { text-align: center; font-size: 28px; font-weight: bold; margin: 20px 0; color: #f97316; }
+    .checkout-btn { display: block; width: 300px; margin: 20px auto; padding: 15px; background: #22c55e; color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 18px; font-weight: bold; }
+    .hero { text-align: center; padding: 80px 20px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); margin: -20px -20px 40px -20px; border-radius: 0 0 30px 30px; }
+    body.light .hero { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); }
+    .hero h1 { font-size: 3.5rem; margin-bottom: 10px; }
+    .hero span { color: #f97316; }
+    .hero p { font-size: 1.3rem; color: #94a3b8; margin-bottom: 30px; }
+    body.light .hero p { color: #64748b; }
+    .hero-btn { padding: 15px 40px; font-size: 1.2rem; background: #f97316; color: white; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; }
+    .hero-btn:hover { background: #ea580c; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 onclick="location.hash='home'" style="cursor:pointer">🛒 ShopNest</h1>
+    <div class="nav">
+      <a href="#home">Home</a>
+      <a href="#products">Products</a>
+      <a href="#cart">Cart (<span id="cart-count">0</span>)</a>
+      <a href="#orders">Orders</a>
+      <a href="#login">Login</a>
+      <a href="#register">Register</a>
+      <button class="theme-btn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </header>
+  
+<div id="home-page">
+    <div class="hero">
+      <h1>Welcome to <span>ShopNest</span></h1>
+      <p>Your one-stop shop for premium electronics, fashion & more</p>
+      <button onclick="showPage('products')" class="hero-btn">Shop Now →</button>
+    </div>
+  </div>
+
+  <h1 id="products-title">Our <span>Products</span></h1>
+  <div id="products" class="loading">Loading products...</div>
+  
+  <!-- Login Page -->
+  <div id="login-page" style="display:none">
+    <div class="form-container">
+      <h2>Login</h2>
+      <form onsubmit="login(event)">
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+      </form>
+      <p>Don't have an account? <a href="#register" onclick="showPage('register')">Register</a></p>
+    </div>
+  </div>
+
+  <!-- Register Page -->
+  <div id="register-page" style="display:none">
+    <div class="form-container">
+      <h2>Register</h2>
+      <form onsubmit="register(event)">
+        <input type="text" id="reg-name" placeholder="Name" required>
+        <input type="email" id="reg-email" placeholder="Email" required>
+        <input type="password" id="reg-password" placeholder="Password" required>
+        <button type="submit">Register</button>
+      </form>
+      <p>Already have an account? <a href="#login" onclick="showPage('login')">Login</a></p>
+    </div>
+  </div>
+
+  <!-- Cart Page -->
+  <div id="cart-page" style="display:none">
+    <h1>Your <span>Cart</span></h1>
+    <div id="cart-items">Loading...</div>
+  </div>
+
+  <!-- Orders Page -->
+  <div id="orders-page" style="display:none">
+    <h1>Your <span>Orders</span></h1>
+    <div id="orders-items">Loading...</div>
+  </div>
+
+  <script>
+    console.log('ShopNest JS loaded');
+    
+    // Theme toggle
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+      const btn = document.querySelector('.theme-btn');
+      if (document.body.classList.contains('light')) {
+        btn.textContent = '☀️ Light';
+        localStorage.setItem('theme', 'light');
+      } else {
+        btn.textContent = '🌙 Dark';
+        localStorage.setItem('theme', 'dark');
+      }
+    }
+    
+    // Load saved theme
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.classList.add('light');
+      document.querySelector('.theme-btn').textContent = '☀️ Light';
+    }
+
+    // Page routing
+    var currentPage = 'home';
+    var cart = [];
+    var token = localStorage.getItem('token');
+    
+    function renderProducts() {
+      fetch('/catalog/products')
+      .then(function(res) { return res.json(); })
+      .then(function(products) {
+        var html = '<div class="grid">';
+        products.forEach(function(p, i) {
+          var inCart = cart.find(function(c) { return c.name === p.name; });
+          var qty = inCart ? inCart.qty : 0;
+          var escapedName = p.name.replace(/'/g, "\\'");
+          if (qty > 0) {
+            html += '<div class="card in-cart"><div class="content"><h3>' + p.category + '</h3><div class="name">' + p.name + '</div><div class="price">₹' + p.price.toLocaleString() + '</div><div class="qty-box"><button onclick="myApp.qtyChange(\'' + escapedName + '\', -1)">-</button><span>' + qty + '</span><button onclick="myApp.qtyChange(\'' + escapedName + '\', 1)">+</button></div></div></div>';
+          } else {
+            html += '<div class="card"><div class="content"><h3>' + p.category + '</h3><div class="name">' + p.name + '</div><div class="price">₹' + p.price.toLocaleString() + '</div><button onclick="myApp.add(\'' + escapedName + '\', ' + p.price + ')">Add to Cart</button></div></div>';
+          }
+        });
+        html += '</div>';
+        var prodDiv = document.getElementById('products');
+        if (prodDiv) prodDiv.innerHTML = html;
+      });
+    }
+    
+    window.showPage = function(p) { showPage(p); };
+    window.toggleTheme = function() { toggleTheme(); };
+    window.myApp = {
+      cart: cart,
+      add: function(name, price) {
+        var existing = cart.find(function(item) { return item.name === name; });
+        if (existing) { existing.qty += 1; }
+        else { cart.push({ name: name, price: price, qty: 1 }); }
+        updateCartCount();
+        renderProducts();
+      },
+      qtyChange: function(name, delta) {
+        var existing = cart.find(function(item) { return item.name === name; });
+        if (existing) {
+          existing.qty += delta;
+          if (existing.qty <= 0) {
+            cart = cart.filter(function(item) { return item.name !== name; });
+          }
+        }
+        updateCartCount();
+        renderProducts();
+      }
+    };
+    
+    function showPage(page) {
+      currentPage = page;
+      document.getElementById('home-page').style.display = page === 'home' ? '' : 'none';
+      document.getElementById('products-title').style.display = page === 'products' ? '' : 'none';
+      document.getElementById('products').style.display = page === 'products' ? '' : 'none';
+      document.getElementById('login-page').style.display = page === 'login' ? '' : 'none';
+      document.getElementById('register-page').style.display = page === 'register' ? '' : 'none';
+      document.getElementById('cart-page').style.display = page === 'cart' ? '' : 'none';
+      document.getElementById('orders-page').style.display = page === 'orders' ? '' : 'none';
+      
+      if (page === 'cart') loadCart();
+      if (page === 'orders') loadOrders();
+      if (page === 'home') updateCartCount();
+    }
+
+    function login(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          token = data.token;
+          alert('Login successful!');
+          showPage('products');
+        } else {
+          alert(data.message || 'Login failed');
+        }
+      })
+      .catch(err => alert('Error: ' + err.message));
+    }
+
+    function register(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value;
+      const email = document.getElementById('reg-email').value;
+      const password = document.getElementById('reg-password').value;
+      fetch('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        alert(data.message || 'Registration successful!');
+        showPage('login');
+      })
+      .catch(err => alert('Error: ' + err.message));
+    }
+
+    function addToCart(name, price) {
+      // Check if item already exists
+      let existing = cart.find(item => item.name === name);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ name, price, qty: 1 });
+      }
+      updateCartCount();
+      alert(name + ' added to cart!');
+    }
+
+    function updateQty(index, delta) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartCount();
+      loadCart();
+    }
+
+    function removeFromCart(index) {
+      let item = cart[index];
+      cart.splice(index, 1);
+      updateCartCount();
+      loadCart();
+    }
+
+    function updateCartCount() {
+      let count = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-count').innerText = count;
+    }
+
+    function loadCart() {
+      if (!cart.length) {
+        document.getElementById('cart-items').innerHTML = '<p>Your cart is empty</p>';
+        return;
+      }
+      let total = 0;
+      let html = '<div class="grid">';
+      cart.forEach((item, i) => {
+        total += item.price * item.qty;
+        html += '<div class="card"><div class="content"><h3>' + item.name + '</h3><div class="qty">Qty: ' + item.qty + '</div><div class="price">₹' + (item.price * item.qty).toLocaleString() + '</div><button onclick="removeFromCart(' + i + ')">Remove</button></div></div>';
+      });
+      html += '</div>';
+      html += '<div class="total">Total: ₹' + total.toLocaleString() + '</div>';
+      html += '<button class="checkout-btn" onclick="checkout()">Checkout</button>';
+      document.getElementById('cart-items').innerHTML = html;
+    }
+
+    function checkout() {
+      if (!token) {
+        alert('Please login first');
+        showPage('login');
+        return;
+      }
+      if (!cart.length) {
+        alert('Cart is empty');
+        return;
+      }
+      
+      // Calculate total (in paise for Razorpay)
+      let total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      let amountInPaise = total * 100;
+      
+      // Create order via payment API
+      fetch('/payment/create-order', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token 
+        },
+        body: JSON.stringify({ amount: amountInPaise })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.order_id) {
+          // Open Razorpay with real order
+          var options = {
+            "key": data.razorpay_key,
+            "amount": data.amount,
+            "currency": "INR",
+            "name": "ShopNest",
+            "description": "Order #" + data.order_id,
+            "order_id": data.order_id,
+            "handler": function(response) {
+              alert('Payment successful!\nPayment ID: ' + response.razorpay_payment_id);
+              // Clear cart
+              cart = [];
+              updateCartCount();
+              showPage('orders');
+            }
+          };
+          var rzp = new Razorpay(options);
+          rzp.open();
+        }
+      })
+      .catch(err => {
+        alert('Error: ' + err.message);
+      });
+    }
+
+    function loadOrders() {
+      if (!token) {
+        document.getElementById('orders-items').innerHTML = '<p>Please login to view orders</p>';
+        return;
+      }
+      document.getElementById('orders-items').innerHTML = '<p>No orders yet</p>';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      token = null;
+      alert('Logged out');
+      showPage('home');
+    }
+
+    // Handle hash navigation
+    window.addEventListener('hashchange', function() {
+      var hash = window.location.hash.replace('#', '');
+      if (hash) showPage(hash);
+    });
+    
+    // Initial page load
+    var initialHash = window.location.hash.replace('#', '');
+    if (initialHash) {
+      showPage(initialHash);
+    } else {
+      showPage('home');
+    }
+
+    // Fetch products
+    renderProducts();
+  </script>
+</body>
+</html>

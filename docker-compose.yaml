@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth
+      - catalog
+      - cart
+      - payment
+      - order
+      - notifications
+
+  auth:
+    build: ./services/auth
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/shopnest?sslmode=disable
+
+  catalog:
+    build: ./services/catalog
+    ports:
+      - "8002:8002"
+
+  cart:
+    build: ./services/cart
+    ports:
+      - "8003:8003"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+
+  payment:
+    build: ./services/payment
+    ports:
+      - "8004:8004"
+    environment:
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-rzp_test_key}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-rzp_test_secret}
+
+  order:
+    build: ./services/order
+    ports:
+      - "8005:8005"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/shopnest?sslmode=disable
+
+  notifications:
+    build: ./services/notifications
+    ports:
+      - "8007:8007"
+    environment:
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - TEAMS_WEBHOOK_URL=${TEAMS_WEBHOOK_URL:-}
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=shopnest
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
